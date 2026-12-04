@@ -1,3 +1,5 @@
+from multiprocessing import Pool
+
 """Parse the input."""
 
 with open("Day3.txt", "r") as f:
@@ -32,30 +34,41 @@ print("Part 1: " + str(squares))
 
 
 """ Part 2. """
-# Count squares.
-squares = 0
-# Check each possible top-left corner of a square.
-for i1 in range(len(grid) - 1):
-    for j1 in range(len(grid[i1]) - 1):
-        if not grid[i1][j1]:
+# Create a sparse map of grid trees.
+trees = []
+for i in range(len(grid)):
+    for j in range(len(grid[i])):
+        if grid[i][j]:
+            trees.append((i, j))
+tree_set = set(trees)
+
+
+# Check a possible top-left corner of a square.
+def check_square(idx1):
+    t1 = trees[idx1]
+    i1, j1 = t1
+
+    # Check each possible top-right corner.
+    # This time, corners can be not only to the right, but also to the bottom-right.
+    squares = 0
+    for idx2 in range(idx1 + 1, len(trees)):
+        t2 = trees[idx2]
+        i2, j2 = t2
+
+        if j2 <= j1:
             continue
 
-        # Check each possible top-right corner.
-        # This time, corners can be not only to the right, but also to the bottom-right.
-        for i2 in range(i1, len(grid)):
-            for j2 in range(j1 + 1, len(grid[i1])):
-                if not grid[i2][j2]:
-                    continue
+        i_side_component, j_side_component = i2 - i1, j2 - j1
+        i3, j3 = i2 + j_side_component, j2 - i_side_component
+        i4, j4 = i1 + j_side_component, j1 - i_side_component
 
-                i_side_component, j_side_component = i2 - i1, j2 - j1
-                i3, j3 = i2 + j_side_component, j2 - i_side_component
-                i4, j4 = i1 + j_side_component, j1 - i_side_component
+        if (i3, j3) in tree_set and (i4, j4) in tree_set:
+            squares += 1
+    return squares
 
-                if i3 < 0 or i4 < 0 or i3 >= len(grid) or i4 >= len(grid):
-                    continue
-                if j3 < 0 or j4 < 0 or j3 >= len(grid[i1]) or j4 >= len(grid[i1]):
-                    continue
-                if grid[i3][j3] and grid[i4][j4]:
-                    squares += 1
+
+with Pool(22) as p:
+    results = p.map(check_square, range(len(trees)))
+squares = sum(results)
 
 print("Part 2: " + str(squares))
